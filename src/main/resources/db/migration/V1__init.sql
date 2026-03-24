@@ -1,0 +1,19 @@
+﻿CREATE TABLE IF NOT EXISTS iteration_state (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    run_id VARCHAR(100) NOT NULL,
+    iteration_index INT NOT NULL,
+    payload_json LONGTEXT NOT NULL,
+    average_score DOUBLE NOT NULL,
+    contradiction_count INT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS evidence_link (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    run_id VARCHAR(100) NOT NULL,
+    evidence_id VARCHAR(255) NOT NULL,
+    paper_id VARCHAR(255) NOT NULL,
+    chunk_id VARCHAR(255) NOT NULL,
+    claim_type VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

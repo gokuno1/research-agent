@@ -1,0 +1,43 @@
+logging:
+  pattern:
+    # Correlates all logs emitted during LoopController.run (requires DEBUG for verbose LLM timings)
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSS} %-5level [%thread] [%X{runId:-}] %logger{36} - %msg%n"
+
+spring:
+  application:
+    name: research-agent
+  datasource:
+    url: jdbc:mysql://localhost:3306/research_agent
+    username: root
+    password: root
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: mistral
+      embedding:
+        options:
+          model: nomic-embed-text
+
+# SimpleVectorStore snapshot (JSON). Survives JVM restarts; change path if needed.
+app:
+  vector-store:
+    persistence-file: ${user.home}/.research-agent/vector-store.json
+
+agent:
+  max-iterations: 5
+  score-delta-threshold: 0.01
+  novelty-weight: 0.2
+  evidence-weight: 0.35
+  consistency-weight: 0.25
+  testability-weight: 0.2

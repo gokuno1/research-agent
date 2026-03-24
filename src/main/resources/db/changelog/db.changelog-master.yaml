@@ -1,0 +1,8 @@
+databaseChangeLog:
+  - changeSet:
+      id: init-schema-v1
+      author: assistant
+      changes:
+        - sqlFile:
+            path: db/migration/V1__init.sql
+            relativeToChangelogFile: false
