@@ -37,7 +37,7 @@ class HypothesisControllerTest {
     void returnsJsonSchemaTopLevelKeys() throws Exception {
         HypothesisResponse response = new HypothesisResponse(
                 List.of(new HypothesisResponse.ValidatedHypothesis(
-                        "s", "sc", 0.5, List.of("e1"), List.of(), List.of("p1"), List.of("f1"))),
+                        "s", "sc under test workload assumptions", 0.5, List.of("e1", "e2"), List.of(), List.of("p1"), List.of("f1"))),
                 List.of(),
                 List.of());
         when(loopController.run(anyString(), anyInt())).thenReturn(response);

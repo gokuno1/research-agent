@@ -39,11 +39,11 @@ public class JsonSchemaValidator {
                         h.scope() == null ? 0 : h.scope().length());
                 throw new IllegalArgumentException("Hypothesis statement and scope are required");
             }
-            if (h.supporting_evidence() == null || h.supporting_evidence().isEmpty()) {
+            if (h.supporting_evidence() == null || h.supporting_evidence().size() < 2) {
                 log.warn(
-                        "Output validation failed: no supporting_evidence (statement preview: {})",
+                        "Output validation failed: insufficient supporting_evidence (statement preview: {})",
                         preview(h.statement(), 120));
-                throw new IllegalArgumentException("Hypotheses without evidence are rejected");
+                throw new IllegalArgumentException("Each hypothesis needs at least two evidence links");
             }
             if (h.testable_predictions() == null || h.testable_predictions().isEmpty()) {
                 log.warn(

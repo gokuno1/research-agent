@@ -123,14 +123,12 @@ public class ClaimExtractionAgent {
         for (PaperRecord p : papers) {
             JsonNode row = byPaperId.get(p.paperId());
             if (row == null) {
-                log.warn("Claim extraction: no model row for paperId={}; using fallback claim", p.paperId());
-                out.add(fallbackExtraction(p, researchQuestion));
+                log.warn("Claim extraction: no model row for paperId={}; paper dropped (no abstract-derived claims)", p.paperId());
                 continue;
             }
             List<String> claims = LlmJsonParser.stringListAt(row, "claims");
             if (claims.isEmpty()) {
-                log.warn("Claim extraction: empty claims for paperId={}; using fallback claim", p.paperId());
-                out.add(fallbackExtraction(p, researchQuestion));
+                log.warn("Claim extraction: empty claims for paperId={}; paper dropped", p.paperId());
                 continue;
             }
             Map<String, Object> item = new HashMap<>();
@@ -201,22 +199,6 @@ public class ClaimExtractionAgent {
             return "object keys=" + preview + " (no usable array found)";
         }
         return "node type=" + root.getNodeType().name().toLowerCase(Locale.ROOT);
-    }
-
-    private Map<String, Object> fallbackExtraction(PaperRecord paper, String researchQuestion) {
-        Map<String, Object> item = new HashMap<>();
-        item.put("paper_id", paper.paperId());
-        item.put(
-                "claims",
-                List.of("Work identified as "
-                        + paper.paperId()
-                        + " (\"" + paper.title() + "\") is relevant corpus evidence for the question: "
-                        + researchQuestion));
-        item.put("methods", List.of());
-        item.put("assumptions", List.of());
-        item.put("results", List.of());
-        item.put("limitations", List.of());
-        return item;
     }
 
     private static String truncate(String text, int maxChars) {

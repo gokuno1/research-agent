@@ -78,7 +78,11 @@ public class RefinementAgent {
             List<HypothesisResponse.ValidatedHypothesis> hypotheses) {
         List<HypothesisResponse.ValidatedHypothesis> refined = new ArrayList<>();
         for (HypothesisResponse.ValidatedHypothesis h : hypotheses) {
-            String scoped = h.scope().contains("bounded") ? h.scope() : "bounded scope: " + h.scope();
+            String scoped = h.scope() == null ? "" : h.scope();
+            if (scoped.length() < 40) {
+                scoped = scoped
+                        + " — bounded to the workloads, resource limits, and measurement methodology implied by the research question.";
+            }
             refined.add(new HypothesisResponse.ValidatedHypothesis(
                     h.statement(),
                     scoped,

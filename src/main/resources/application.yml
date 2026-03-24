@@ -36,8 +36,21 @@ app:
 
 agent:
   max-iterations: 5
+  hypothesis-min-iterations: 2
   score-delta-threshold: 0.01
-  novelty-weight: 0.2
-  evidence-weight: 0.35
-  consistency-weight: 0.25
-  testability-weight: 0.2
+  contradiction-penalty-weight: 0.15
+  domain-similarity-threshold: 0.38
+  domain-min-keyword-hits: 2
+  domain-min-jaccard: 0.06
+  domain-extraction:
+    # LLM infers domain_terms + domain_label; falls back to stopword heuristic on failure or if false
+    use-llm: true
+  openalex:
+    # https://docs.openalex.org/api-entities/topics — resolve topic ids then filter works by topics.id
+    use-topics: true
+    topic-id-limit: 3
+    topic-search-per-page: 8
+    works-per-page: 5
+    topic-search-phrase-max-chars: 320
+    # Polite usage: https://docs.openalex.org/how-to-use-the-api/rate-limits-and-authentication
+    user-agent: "research-agent/0.0.1 (mailto:contact@example.com)"

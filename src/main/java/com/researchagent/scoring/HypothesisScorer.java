@@ -8,43 +8,37 @@ import org.springframework.stereotype.Component;
 @Component
 public class HypothesisScorer {
 
-    private final double evidenceWeight;
-    private final double consistencyWeight;
-    private final double noveltyWeight;
-    private final double testabilityWeight;
+    private final double contradictionPenaltyWeight;
 
     public HypothesisScorer(
-            @Value("${agent.evidence-weight:0.35}") double evidenceWeight,
-            @Value("${agent.consistency-weight:0.25}") double consistencyWeight,
-            @Value("${agent.novelty-weight:0.2}") double noveltyWeight,
-            @Value("${agent.testability-weight:0.2}") double testabilityWeight) {
-        this.evidenceWeight = evidenceWeight;
-        this.consistencyWeight = consistencyWeight;
-        this.noveltyWeight = noveltyWeight;
-        this.testabilityWeight = testabilityWeight;
+            @Value("${agent.contradiction-penalty-weight:0.15}") double contradictionPenaltyWeight) {
+        this.contradictionPenaltyWeight = contradictionPenaltyWeight;
     }
 
-    public double score(HypothesisResponse.ValidatedHypothesis h, int contradictionCount) {
+    /**
+     * confidence = (#supporting / total_evidence) - contradiction_penalty, where total_evidence counts
+     * supporting refs plus hypothesis-local contradicting notes.
+     */
+    public double score(HypothesisResponse.ValidatedHypothesis h, int contradictionClustersForHypothesis) {
         double supporting = h.supporting_evidence() == null ? 0 : h.supporting_evidence().size();
-        double contradicting = h.contradictions() == null ? 0 : h.contradictions().size();
-        double total = Math.max(1.0, supporting + contradicting);
-
-        double evidenceStrength = supporting / total;
-        double consistency = 1.0 - ((double) contradictionCount / Math.max(1.0, total));
-        double novelty = Math.min(1.0, 0.4 + (1.0 / Math.max(1.0, supporting + 1.0)));
-        double testability = (h.testable_predictions() != null && !h.testable_predictions().isEmpty()) ? 1.0 : 0.0;
-
-        double score = evidenceWeight * evidenceStrength
-                + consistencyWeight * consistency
-                + noveltyWeight * novelty
-                + testabilityWeight * testability;
-        return Math.max(0.0, Math.min(1.0, score));
+        double contradictingNotes = h.contradictions() == null ? 0 : h.contradictions().size();
+        double totalEvidence = Math.max(1.0, supporting + contradictingNotes);
+        double ratio = supporting / totalEvidence;
+        double penalty = contradictionPenaltyWeight * Math.max(0, contradictionClustersForHypothesis);
+        return Math.max(0.0, Math.min(1.0, ratio - penalty));
     }
 
-    public double averageScore(List<HypothesisResponse.ValidatedHypothesis> hypotheses, int contradictionCount) {
+    public double averageScore(List<HypothesisResponse.ValidatedHypothesis> hypotheses, int[] contradictionClustersPerHypothesis) {
         if (hypotheses == null || hypotheses.isEmpty()) {
             return 0.0;
         }
-        return hypotheses.stream().mapToDouble(h -> score(h, contradictionCount)).average().orElse(0.0);
+        double sum = 0.0;
+        for (int i = 0; i < hypotheses.size(); i++) {
+            int pen = contradictionClustersPerHypothesis != null && i < contradictionClustersPerHypothesis.length
+                    ? contradictionClustersPerHypothesis[i]
+                    : 0;
+            sum += score(hypotheses.get(i), pen);
+        }
+        return sum / hypotheses.size();
     }
 }
