@@ -1,8 +1,8 @@
 package com.researchagent.retrieval;
 
-import com.researchagent.domain.DomainProfile;
 import com.researchagent.domain.PaperDomainFilter;
 import com.researchagent.retrieval.model.PaperRecord;
+import com.researchagent.retrieval.model.RetrievalBatch;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
@@ -32,21 +32,19 @@ public class PaperIngestionService {
         this.paperDomainFilter = paperDomainFilter;
     }
 
-    /**
-     * @param domain precomputed profile (e.g. LLM-derived once per run) so domain extraction is not repeated each iteration
-     */
-    public List<PaperRecord> retrieveAndIngest(String question, DomainProfile domain) {
+    public RetrievalBatch retrieveAndIngest(String question) {
         log.debug("Retrieval: query (chars={})", question == null ? 0 : question.length());
         List<PaperRecord> papers = new ArrayList<>();
         int beforeOpenAlex = papers.size();
-        papers.addAll(openAlexClient.search(question, domain));
+        RetrievalBatch openAlexBatch = openAlexClient.search(question);
+        papers.addAll(openAlexBatch.papers());
         int openAlexCount = papers.size() - beforeOpenAlex;
-        int beforeArxiv = papers.size();
-        papers.addAll(arxivClient.search(question));
-        int arxivCount = papers.size() - beforeArxiv;
-        log.info("Retrieval: openAlexPapers={} arxivPapers={} total={}", openAlexCount, arxivCount, papers.size());
+//        int beforeArxiv = papers.size();
+//        papers.addAll(arxivClient.search(question));
+//        int arxivCount = papers.size() - beforeArxiv;
+        log.info("Retrieval: openAlexPapers={} arxivPapers={} total={}", openAlexCount, 0, papers.size());
 
-        papers = paperDomainFilter.filter(question, domain, papers);
+        papers = paperDomainFilter.filter(question, openAlexBatch.domain(), papers);
 
         List<Document> docs = new ArrayList<>();
         for (PaperRecord paper : papers) {
@@ -59,6 +57,6 @@ public class PaperIngestionService {
         } else {
             log.warn("Retrieval: no documents to add to vector store (empty result set)");
         }
-        return papers;
+        return new RetrievalBatch(papers, openAlexBatch.domain());
     }
 }

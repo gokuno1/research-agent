@@ -7,9 +7,9 @@ import com.researchagent.agents.ContradictionAgent;
 import com.researchagent.agents.HypothesisGeneratorAgent;
 import com.researchagent.agents.RefinementAgent;
 import com.researchagent.api.dto.HypothesisResponse;
-import com.researchagent.domain.DomainExtractor;
 import com.researchagent.domain.DomainProfile;
 import com.researchagent.retrieval.PaperIngestionService;
+import com.researchagent.retrieval.model.RetrievalBatch;
 import com.researchagent.retrieval.model.PaperRecord;
 import com.researchagent.schema.JsonSchemaValidator;
 import com.researchagent.scoring.HypothesisScorer;
@@ -42,7 +42,6 @@ public class LoopController {
     private final ConvergencePolicy convergencePolicy;
     private final HypothesisModeGuardrails guardrails;
     private final HypothesisRejectionLayer hypothesisRejectionLayer;
-    private final DomainExtractor domainExtractor;
     private final IterationStateRepository iterationStateRepository;
     private final JsonSchemaValidator validator;
     private final ObjectMapper objectMapper;
@@ -59,7 +58,6 @@ public class LoopController {
             ConvergencePolicy convergencePolicy,
             HypothesisModeGuardrails guardrails,
             HypothesisRejectionLayer hypothesisRejectionLayer,
-            DomainExtractor domainExtractor,
             IterationStateRepository iterationStateRepository,
             JsonSchemaValidator validator,
             ObjectMapper objectMapper,
@@ -74,7 +72,6 @@ public class LoopController {
         this.convergencePolicy = convergencePolicy;
         this.guardrails = guardrails;
         this.hypothesisRejectionLayer = hypothesisRejectionLayer;
-        this.domainExtractor = domainExtractor;
         this.iterationStateRepository = iterationStateRepository;
         this.validator = validator;
         this.objectMapper = objectMapper;
@@ -94,7 +91,7 @@ public class LoopController {
                     defaultMaxIterations,
                     question == null ? 0 : question.length());
 
-            DomainProfile domain = domainExtractor.extract(question);
+            DomainProfile domain = DomainProfile.empty();
 
             double previousScore = 0.0;
             List<HypothesisResponse.ValidatedHypothesis> latestHypotheses = new ArrayList<>();
@@ -105,7 +102,9 @@ public class LoopController {
             for (int i = 0; i < maxIterations; i++) {
                 log.info("Iteration {}/{}: retrieval + ingest starting", i + 1, maxIterations);
                 long t0 = System.nanoTime();
-                List<PaperRecord> papers = ingestionService.retrieveAndIngest(question, domain);
+                RetrievalBatch retrievalBatch = ingestionService.retrieveAndIngest(question);
+                List<PaperRecord> papers = retrievalBatch.papers();
+                domain = retrievalBatch.domain();
                 log.info(
                         "Iteration {}/{}: retrieval done in {} ms (papers={})",
                         i + 1,

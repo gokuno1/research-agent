@@ -46,8 +46,12 @@ agent:
     # LLM infers domain_terms + domain_label; falls back to stopword heuristic on failure or if false
     use-llm: true
   openalex:
+    # API key for endpoints that require explicit authentication (for example /subfields in some environments).
+    api-key: "API-KEY"
     # https://docs.openalex.org/api-entities/topics — resolve topic ids then filter works by topics.id
     use-topics: true
+    # Number of subfields selected by LLM for retrieval (plan requires top 2).
+    subfield-selection-limit: 2
     topic-id-limit: 3
     topic-search-per-page: 8
     works-per-page: 5

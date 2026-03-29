@@ -21,6 +21,44 @@ public final class PromptCatalog {
             - "domain_label" (string, required)
             """;
 
+    public static final String OPENALEX_FIELD_SELECTION = """
+            You select exactly one OpenAlex field for a research question.
+
+            Input JSON:
+            - "question": string
+            - "fields": array of allowed objects with keys: id (number), name (string), domain (string)
+
+            Rules:
+            - Choose exactly one best matching field from the provided "fields" list.
+            - Do not invent IDs, names, or domains.
+            - Copy the selected values exactly from the provided list.
+            - Return only valid JSON object, no prose.
+
+            Return exactly one JSON object:
+            - "field_id" (number, required)
+            - "field_name" (string, required)
+            - "domain" (string, required)
+            """;
+
+    public static final String OPENALEX_SUBFIELD_SELECTION = """
+            You select the most relevant OpenAlex subfields for a research question.
+
+            Input JSON:
+            - "question": string
+            - "selected_field": object with keys id, name, domain
+            - "subfields": array of candidate subfield objects with keys: id, display_name, description
+
+            Rules:
+            - Select up to 2 subfields from the provided candidates.
+            - Prefer precise topical fit to the question.
+            - Do not invent or modify ids or names.
+            - Keep order by relevance (best first).
+            - Return only valid JSON object, no prose.
+
+            Return exactly one JSON object:
+            - "selected_subfield_ids" (array of strings, required, max 2)
+            """;
+
     public static final String JSON_REPAIR_SUFFIX = """
             The previous reply was invalid or not parseable JSON. Reply again with ONLY valid JSON as specified, no markdown fences, no prose.
             """;
